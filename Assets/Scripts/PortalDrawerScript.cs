@@ -7,31 +7,66 @@ public class PortalDrawer : MonoBehaviour
     public GameObject pointPrefab;
     public GameObject portalQuadPrefab;
     public Camera portalViewCamera; 
-
     private List<Vector3> placedPoints = new List<Vector3>();
-    private List<GameObject> currentMarkers = new List<GameObject>();
     public GameObject currentPortal;
-
+    public LineRenderer lineRenderer;
+    public float maxDrawDistance = 8f;
     void Update()
     {
         if (Input.GetMouseButtonDown(1))
         {
-            PlacePoint();
+            AddPoint();
+        }
+
+        if (placedPoints.Count > 0 && placedPoints.Count < 4)
+        {
+            PreviewNextEdge();
         }
     }
 
-    void PlacePoint()
+
+    void AddPoint()
     {
-        Vector3 pointPos = playerCamera.position + playerCamera.forward * 5f;
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        RaycastHit hit;
+        Vector3 pointPos;
 
-        GameObject marker = Instantiate(pointPrefab, pointPos, Quaternion.identity);
-        currentMarkers.Add(marker);
-        placedPoints.Add(pointPos);
-
-        if (placedPoints.Count == 4)
+        if (Physics.Raycast(ray, out hit, 5f))
         {
-            CreatePortalWindow();
+            pointPos = hit.point + hit.normal * 0.01f;
         }
+        else
+        {
+            pointPos = playerCamera.position + playerCamera.forward * 5f;
+        }
+        placedPoints.Add(pointPos);
+        lineRenderer.positionCount = placedPoints.Count;
+        lineRenderer.SetPosition(placedPoints.Count - 1, pointPos);
+
+        if (placedPoints.Count == 4) //Close line renderer + draw portal
+        {
+            lineRenderer.positionCount = 5; 
+            lineRenderer.SetPosition(4, placedPoints[0]);
+            CreatePortalWindow();
+            lineRenderer.positionCount = 0;
+        }
+    }
+
+    void PreviewNextEdge()
+    {
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        RaycastHit hit;
+        Vector3 previewPoint;
+        if (Physics.Raycast(ray, out hit, maxDrawDistance))
+        {
+            previewPoint = hit.point + hit.normal * 0.01f;
+        }
+        else
+        {
+            previewPoint = playerCamera.position + playerCamera.forward * maxDrawDistance;
+        }
+        lineRenderer.positionCount = placedPoints.Count + 1;
+        lineRenderer.SetPosition(placedPoints.Count, previewPoint);
     }
 
     void CreatePortalWindow()
@@ -80,22 +115,26 @@ public class PortalDrawer : MonoBehaviour
     {
         redirectedHit = new RaycastHit();
         if (currentPortal == null || portalViewCamera == null)
+        {
             return false;
+        }
 
         if (hit.collider.gameObject != currentPortal && hit.collider.transform.parent != currentPortal)
+        {
             return false;
-
+        }
         Debug.DrawLine(ray.origin, hit.point, Color.green, 2f);
-        //Convert hit point from player space to portal camera space
+        //Convert hit point to portal-local space
         Vector3 localPoint = currentPortal.transform.InverseTransformPoint(hit.point);
+        //Convert local point to world space relative to portal camera
         Vector3 newWorldPoint = portalViewCamera.transform.TransformPoint(localPoint);
-
-        //Fire a ray from the portal camera in its forward direction
-        Ray redirectedRay = new Ray(portalViewCamera.transform.position, portalViewCamera.transform.forward);
-
+        //Fire ray from portal camera to the mapped point in the other world
+        Vector3 newRayDirection = (newWorldPoint - portalViewCamera.transform.position).normalized;
+        Ray redirectedRay = new Ray(portalViewCamera.transform.position, newRayDirection);
         if (Physics.Raycast(redirectedRay, out RaycastHit newHit, 100f))
         {
             redirectedHit = newHit;
+            Debug.DrawLine(redirectedRay.origin, newHit.point, Color.red, 2f);
             return true;
         }
 
