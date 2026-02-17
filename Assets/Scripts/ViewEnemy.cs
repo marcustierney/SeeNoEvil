@@ -9,13 +9,13 @@ public class ViewEnemy : MonoBehaviour
     void Update()
     {
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
-        bool enemyVisible = false;
 
         foreach (GameObject enemy in enemies)
         {
+            EnemyAlert enemyAlert = enemy.GetComponent<EnemyAlert>();
             Vector3 viewportPos = playerCamera.WorldToViewportPoint(enemy.transform.position);
             bool isVisible = viewportPos.z > 0 && viewportPos.x > 0 && viewportPos.x < 1 && viewportPos.y > 0 && viewportPos.y < 1;
-
+            bool enemyVisible = false;
             if (isVisible)
             {
                 Ray ray = new Ray(playerCamera.transform.position,
@@ -26,29 +26,12 @@ public class ViewEnemy : MonoBehaviour
                     if (hit.transform.CompareTag("Enemy"))
                     {
                         enemyVisible = true;
-                        break;
                     }
                 }
             }
+            bool beingLookedAt = isVisible && enemyVisible;
+            enemyAlert.SetVisible(beingLookedAt);
+            enemyAlert.UpdateLookTimer(beingLookedAt);
         }
-        if (enemyVisible)
-        {
-            lookTimer += Time.deltaTime;
-
-            if (lookTimer >= lookTimeToLose)
-            {
-                LoseGame();
-            }
-        }
-        else
-        {
-            lookTimer = 0f;
-        }
-    }
-
-    void LoseGame()
-    {
-        Debug.Log("You Lose!");
-        //SceneManager.LoadScene("LoseScene");
     }
 }
