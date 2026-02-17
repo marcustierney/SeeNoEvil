@@ -6,13 +6,18 @@ public class PortalDrawer : MonoBehaviour
     public Transform playerCamera;
     public GameObject pointPrefab;
     public GameObject portalQuadPrefab;
-    public Camera portalViewCamera; 
+    public Camera portalViewCamera;
+    public GameObject portalHolder;
     private List<Vector3> placedPoints = new List<Vector3>();
     public GameObject currentPortal;
     public LineRenderer lineRenderer;
     public float maxDrawDistance = 8f;
     void Update()
     {
+        if (Input.GetMouseButtonDown(0))
+        {
+            MovePortalCamera();
+        }
         if (Input.GetMouseButtonDown(1))
         {
             AddPoint();
@@ -22,6 +27,25 @@ public class PortalDrawer : MonoBehaviour
         {
             PreviewNextEdge();
         }
+    }
+
+    void MovePortalCamera()
+    {
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        RaycastHit hit;
+        Vector3 newPosition;
+        Debug.DrawRay(ray.origin, ray.direction * 100f, Color.blue, 2f);
+        if (Physics.Raycast(ray, out hit, 5f))
+        {
+            newPosition = hit.point + hit.normal * 0.5f;
+            portalHolder.transform.position = newPosition;
+        }
+        else
+        {
+            newPosition = playerCamera.position + playerCamera.forward * 5f;
+            portalHolder.transform.position = newPosition;
+        }
+        portalHolder.transform.rotation = playerCamera.rotation;
     }
 
 
